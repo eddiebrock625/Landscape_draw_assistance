@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+numpy
+opencv-python
+trimesh
+pyvista
+reportlab
+pypdfium2

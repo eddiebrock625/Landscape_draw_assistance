@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Runtime outputs & large local 3D test models
+outputs/
+TEST/
+
+# IDE & OS metadata
+.idea/
+.vscode/
+Thumbs.db
+desktop.ini
+.DS_Store
+*.log
+*.tmp

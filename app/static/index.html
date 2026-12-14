@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>园林国标制图 & 保姆级手绘助手 MVP</title>
+  <style>
+    :root {
+      --bg: #f4f6f9; --card: #ffffff; --primary: #1a56db; --primary-dark: #133ea3;
+      --text: #1f2937; --muted: #6b7280; --border: #e5e7eb; --ok: #059669;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); }
+    header { background: linear-gradient(135deg, #0f2e5a, #1a56db); color: #fff; padding: 16px 20px; }
+    header h1 { margin: 0; font-size: 19px; }
+    header p { margin: 4px 0 0; font-size: 13px; opacity: .88; }
+    .container { max-width: 1120px; margin: 16px auto; padding: 0 12px 48px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+    .card h2 { margin: 0 0 12px; font-size: 16px; color: #0f2e5a; display: flex; align-items: center; justify-content: space-between; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; background: #fff; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; padding: 12px; font-size: 15px; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); font-size: 13px; padding: 7px 12px; }
+    .test-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip { padding: 7px 12px; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 13px; cursor: pointer; }
+    .chip.active { background: #dbeafe; border-color: var(--primary); color: var(--primary-dark); font-weight: 600; }
+    .views-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .views-row label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text); font-weight: 500; margin: 0; background: #f8fafc; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
+    .views-row input { width: auto; }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 12px; overflow-x: auto; }
+    .tab { padding: 9px 14px; border: none; background: none; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .preview-img { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .status-bar { padding: 10px 12px; border-radius: 8px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 13px; margin-bottom: 12px; }
+    .status-bar ul { margin: 6px 0 0; padding-left: 18px; }
+    .step-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; background: #fafbfd; }
+    .step-title { font-weight: 700; color: #0f2e5a; margin-bottom: 4px; font-size: 15px; }
+    .step-pen { font-size: 12px; color: #b45309; background: #fef3c7; display: inline-block; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+    .check-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 4px; font-size: 13.5px; line-height: 1.5; border-bottom: 1px dashed #e5e7eb; }
+    .check-item:last-child { border-bottom: none; }
+    .check-item input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
+    .check-item.done span { text-decoration: line-through; color: var(--muted); }
+    .hidden { display: none; }
+    #loadingBox { text-align: center; padding: 24px; color: var(--primary); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>园林国标制图 & 保姆级手绘助手 (MVP)</h1>
+    <p>电脑端全速降噪计算 · 手机浏览器随时远程出图 · 符合 GB/T 50001 & CJJ/T 67</p>
+  </header>
+
+  <div class="container">
+    <!-- 1. 输入源 -->
+    <div class="card">
+      <h2>
+        <span>① 选择模型或照片</span>
+        <button class="btn btn-outline" onclick="loadTestFiles()">刷新 TEST 文件夹</button>
+      </h2>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">
+        方式 A：直接点选电脑 <code>TEST/</code> 文件夹里的扫描文件（支持 .glb / .obj / .ply / .stl / 照片）
+      </div>
+      <div id="testList" class="test-list"><span style="font-size:13px;color:#6b7280;">正在扫描 TEST 文件夹...</span></div>
+
+      <div style="margin-top:14px;">
+        <label>方式 B：或直接从手机/电脑上传文件（上传后优先使用上传文件）</label>
+        <input type="file" id="fileInput" accept=".glb,.gltf,.obj,.ply,.stl,.zip,.jpg,.jpeg,.png,.webp" />
+      </div>
+    </div>
+
+    <!-- 2. 参数设置 -->
+    <div class="card">
+      <h2>② 国标出图与降噪参数</h2>
+      <div class="grid">
+        <div>
+          <label>图纸规格 (GB/T 50001)</label>
+          <select id="paperCode">
+            <option value="A3_L" selected>A3 横版 (420×297mm)</option>
+            <option value="A3_P">A3 竖版 (297×420mm)</option>
+            <option value="A4_L">A4 横版 (297×210mm)</option>
+            <option value="A4_P">A4 竖版 (210×297mm)</option>
+          </select>
+        </div>
+        <div>
+          <label>场景与去杂物模式</label>
+          <select id="sceneMode">
+            <option value="auto" selected>自动识别（推荐）</option>
+            <option value="object">单体物体/椅子（自动剥离周围杂物）</option>
+            <option value="room">房间/庭院场地（自动去飞点+1.2m切平面）</option>
+          </select>
+        </div>
+        <div>
+          <label>降噪去杂强度</label>
+          <select id="denoiseStrength">
+            <option value="low">轻度（仅去极小碎块）</option>
+            <option value="medium" selected>标准（推荐：去杂物+Taubin平滑）</option>
+            <option value="high">强力（周围非常杂乱时选此项）</option>
+          </select>
+        </div>
+        <div>
+          <label>线条简化程度（适合手绘）</label>
+          <select id="simplifyLevel">
+            <option value="0.7">偏精细（保留更多细节）</option>
+            <option value="1.0" selected>标准手绘（推荐）</option>
+            <option value="1.5">极简轮廓（赶时间快速手绘）</option>
+          </select>
+        </div>
+        <div>
+          <label>模型朝上轴向</label>
+          <select id="upAxis">
+            <option value="auto" selected>自动检测（iPhone GLB 自动转 Z-up）</option>
+            <option value="y">强制 Y 轴朝上</option>
+            <option value="z">强制 Z 轴朝上</option>
+          </select>
+        </div>
+        <div>
+          <label>水平旋转微调（度，如正立面转了90°）</label>
+          <input type="number" id="yawDeg" value="0" step="15" />
+        </div>
+        <div>
+          <label>比例尺（0=自动按国标选最佳比例）</label>
+          <input type="number" id="scaleOverride" value="0" min="0" step="10" />
+        </div>
+        <div>
+          <label>纯照片模式参考宽度（米，3D可忽略）</label>
+          <input type="number" id="refWidthM" value="4.0" step="0.5" min="0.1" />
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>需要生成的工程视图（3D模式）</label>
+        <div class="views-row">
+          <label><input type="checkbox" class="view-cb" value="plan" checked /> 平面图</label>
+          <label><input type="checkbox" class="view-cb" value="front" checked /> 正立面图</label>
+          <label><input type="checkbox" class="view-cb" value="side" checked /> 左侧立面图</label>
+          <label><input type="checkbox" class="view-cb" value="section" checked /> A-A 剖面图</label>
+          <label><input type="checkbox" class="view-cb" value="iso" /> 正等轴测参考图</label>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top:12px;">
+        <div><label>作业名称</label><input id="projectName" value="风景园林制图期末作业" /></div>
+        <div><label>图名</label><input id="drawingTitle" value="测绘多视图" /></div>
+        <div><label>姓名</label><input id="studentName" value="待填写" /></div>
+        <div><label>学号</label><input id="studentId" value="待填写" /></div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <button id="runBtn" class="btn btn-primary" onclick="runGenerate()">🚀 一键降噪并生成国标三件套</button>
+      </div>
+    </div>
+
+    <div id="loadingBox" class="card hidden">
+      ⏳ 电脑端正在执行：加载模型 → 地面调平 → 剥离周围杂物 → VTK正交多视图提取 → 生成国标 A3/A4 矢量 PDF 与保姆级攻略，请稍候...
+    </div>
+
+    <!-- 3. 结果展示 -->
+    <div id="resultSection" class="card hidden">
+      <h2>③ 生成结果（三件套）</h2>
+      <div id="reportBox" class="status-bar"></div>
+
+      <div class="actions" id="downloadLinks"></div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('grid', this)">📐 毫米定位辅助版（照着量着画）</button>
+        <button class="tab" onclick="switchTab('std', this)">📄 国标成图参考版（标准答案）</button>
+        <button class="tab" onclick="switchTab('guide', this)">📝 保姆级手绘攻略（可打勾）</button>
+      </div>
+
+      <div id="tab-grid">
+        <img id="imgGrid" class="preview-img" alt="毫米定位辅助版" />
+      </div>
+      <div id="tab-std" class="hidden">
+        <img id="imgStd" class="preview-img" alt="国标成图参考版" />
+      </div>
+      <div id="tab-guide" class="hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    let selectedTestFile = null;
+
+    if (window.location.protocol === "file:") {
+      const warn = document.createElement("div");
+      warn.style.cssText = "background:#fee2e2;color:#991b1b;padding:14px 18px;font-weight:700;text-align:center;border-bottom:2px solid #ef4444;";
+      warn.innerHTML = "⚠️ 检测到你直接双击打开了 HTML 文件，这会导致「Failed to fetch」错误！请在终端运行 <code>python run.py</code>，然后在浏览器打开 <code>http://127.0.0.1:8000</code>。";
+      document.body.prepend(warn);
+    }
+
+    async function loadTestFiles() {
+      const box = document.getElementById("testList");
+      try {
+        const res = await fetch("/api/test-files");
+        const data = await res.json();
+        if (!data.files || data.files.length === 0) {
+          box.innerHTML = `<span style="font-size:13px;color:#6b7280;">TEST 文件夹目前为空（路径：<code>${data.test_dir}</code>），你可以把扫描好的椅子/房间模型放进去再点刷新，或者直接用下方上传。</span>`;
+          return;
+        }
+        box.innerHTML = "";
+        data.files.forEach((f, idx) => {
+          const el = document.createElement("button");
+          el.type = "button";
+          el.className = "chip" + (idx === 0 && !selectedTestFile ? " active" : "");
+          el.textContent = `${f.type === "3d" ? "🧊" : "🖼️"} ${f.name} (${f.size_mb} MB)`;
+          el.onclick = () => {
+            selectedTestFile = f.name;
+            document.getElementById("fileInput").value = "";
+            document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+            el.classList.add("active");
+          };
+          if (idx === 0 && !selectedTestFile) selectedTestFile = f.name;
+          box.appendChild(el);
+        });
+      } catch (e) {
+        box.innerHTML = `<span style="color:#dc2626;">读取 TEST 文件夹失败: ${e}</span>`;
+      }
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      ["grid", "std", "guide"].forEach(k => {
+        document.getElementById("tab-" + k).classList.toggle("hidden", k !== name);
+      });
+    }
+
+    async function runGenerate() {
+      const fileEl = document.getElementById("fileInput");
+      const hasUpload = fileEl.files && fileEl.files.length > 0;
+      if (!hasUpload && !selectedTestFile) {
+        alert("请先在 TEST 文件夹中选择一个文件，或从手机/电脑上传文件！");
+        return;
+      }
+
+      const views = Array.from(document.querySelectorAll(".view-cb:checked")).map(cb => cb.value);
+      const fd = new FormData();
+      if (hasUpload) fd.append("file", fileEl.files[0]);
+      else fd.append("test_filename", selectedTestFile);
+
+      fd.append("paper_code", document.getElementById("paperCode").value);
+      fd.append("scene_mode", document.getElementById("sceneMode").value);
+      fd.append("denoise_strength", document.getElementById("denoiseStrength").value);
+      fd.append("simplify_level", document.getElementById("simplifyLevel").value);
+      fd.append("up_axis", document.getElementById("upAxis").value);
+      fd.append("yaw_deg", document.getElementById("yawDeg").value);
+      fd.append("scale_override", document.getElementById("scaleOverride").value);
+      fd.append("ref_width_m", document.getElementById("refWidthM").value);
+      fd.append("views", views.join(",") || "plan,front,side,section");
+      fd.append("project_name", document.getElementById("projectName").value);
+      fd.append("drawing_title", document.getElementById("drawingTitle").value);
+      fd.append("student_name", document.getElementById("studentName").value);
+      fd.append("student_id", document.getElementById("studentId").value);
+
+      document.getElementById("runBtn").disabled = true;
+      document.getElementById("loadingBox").classList.remove("hidden");
+      document.getElementById("resultSection").classList.add("hidden");
+
+      try {
+        const res = await fetch("/api/process", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "服务器处理出错");
+
+        renderResult(data);
+      } catch (err) {
+        let msg = err.message || String(err);
+        if (msg.includes("Failed to fetch")) {
+          msg = "Failed to fetch（连不上后端电脑服务）：请确认已在终端运行 python run.py，且网址是 http://127.0.0.1:8000（不要直接双击 index.html，也不要关闭终端窗口）。";
+        }
+        alert("生成失败：" + msg);
+      } finally {
+        document.getElementById("runBtn").disabled = false;
+        document.getElementById("loadingBox").classList.add("hidden");
+      }
+    }
+
+    function renderResult(data) {
+      const r = data.report;
+      const l = data.layout;
+      const u = data.urls;
+
+      const summaryLis = (r.denoise_summary || []).map(s => `<li>${s}</li>`).join("");
+      document.getElementById("reportBox").innerHTML = `
+        <strong>✅ 处理完成（耗时 ${r.elapsed_sec} 秒）</strong> |
+        文件：<code>${r.filename}</code> |
+        图幅：<b>${l.paper_name}</b> |
+        统一比例：<b>1:${l.scale}</b> |
+        实物尺寸：<b>${r.bbox_m[0]}m × ${r.bbox_m[1]}m × ${r.bbox_m[2]}m</b>
+        <ul>${summaryLis}</ul>
+      `;
+
+      document.getElementById("downloadLinks").innerHTML = `
+        <a class="btn btn-outline" href="${u.hand_draw_grid_pdf}" target="_blank">⬇️ 下载毫米定位版 PDF</a>
+        <a class="btn btn-outline" href="${u.gb_standard_pdf}" target="_blank">⬇️ 下载国标成图版 PDF</a>
+        <a class="btn btn-outline" href="${u.guide_pdf}" target="_blank">⬇️ 下载手绘攻略手册 PDF</a>
+        <a class="btn btn-outline" href="${u.hand_draw_grid_png}" target="_blank">🔍 新窗口看高清定位图</a>
+      `;
+
+      document.getElementById("imgGrid").src = u.hand_draw_grid_png + "?t=" + Date.now();
+      document.getElementById("imgStd").src = u.gb_standard_png + "?t=" + Date.now();
+
+      const guideBox = document.getElementById("tab-guide");
+      guideBox.innerHTML = "";
+      (data.guide.steps || []).forEach(st => {
+        const div = document.createElement("div");
+        div.className = "step-box";
+        const itemsHtml = st.items.map(it => `
+          <label class="check-item">
+            <input type="checkbox" onchange="this.parentElement.classList.toggle('done', this.checked)" />
+            <span>${it}</span>
+          </label>
+        `).join("");
+        div.innerHTML = `
+          <div class="step-title">${st.title}</div>
+          <div class="step-pen">✏️ 工具：${st.pen}</div>
+          ${itemsHtml}
+        `;
+        guideBox.appendChild(div);
+      });
+
+      document.getElementById("resultSection").classList.remove("hidden");
+      document.getElementById("resultSection").scrollIntoView({ behavior: "smooth" });
+    }
+
+    loadTestFiles();
+  </script>
+</body>
+</html>
